@@ -85,6 +85,8 @@ public class BlogController {
         log.info("createBlog invoked");
         return Result.ok(blogService.createBlog(blog), "发布成功");
     }
+    @GetMapping("/of/follow")
+    @Operation(summary = "查询关注用户的博客", description = "基于滚动分页查询关注用户发布的博客")
     public Result<ScrollResult> queryBlogOfFollow(@RequestParam("max") Long max,
                                                   @RequestParam(value = "offset", defaultValue = "0") Integer offset) {
         log.info("queryBlogOfFollow invoked, max={}, offset={}", max, offset);

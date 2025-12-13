@@ -21,7 +21,7 @@ public class RedisIdWorker {
         LocalDateTime now = LocalDateTime.now();
         long timestamp = now.toEpochSecond(java.time.ZoneOffset.UTC) - CacheConstants.ID_GENERATOR_BEGIN_TIMESTAMP;
         String today = now.format(java.time.format.DateTimeFormatter.ofPattern("yyyy:MM:dd"));
-        Long count = stringRedisTemplate.opsForValue().increment(CacheConstants.INCREMENT_KEY_PREFIX + keyPrefix + ":" + today); 
+        long count = stringRedisTemplate.opsForValue().increment(CacheConstants.INCREMENT_KEY_PREFIX + keyPrefix + ":" + today);
         return (timestamp << CacheConstants.ID_GENERATOR_COUNT_BITS) | count;
     }
     public static void main(String[] args) {
