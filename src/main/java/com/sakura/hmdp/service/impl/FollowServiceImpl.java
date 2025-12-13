@@ -47,7 +47,7 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
             if (isSuccess) {
                 // 把关注用户的id，放入redis的set集合 sadd userId followerUserId
                 // 只有当 Key 存在时才更新，避免缓存不一致（如果 Key 不存在，说明缓存已过期或未加载，下次读取时会从 DB 加载完整数据）
-                if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(key))) {
+                if (stringRedisTemplate.hasKey(key)) {
                     stringRedisTemplate.opsForSet().add(key, followUserId.toString());
                 }
             }
@@ -57,7 +57,7 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
                     .eq(Follow::getFollowUserId, followUserId));
             if (isSuccess) {
                 // 把关注用户的id从Redis集合中移除
-                if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(key))) {
+                if (stringRedisTemplate.hasKey(key)) {
                     stringRedisTemplate.opsForSet().remove(key, followUserId.toString());
                 }
             }
@@ -72,8 +72,7 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
                 .eq(Follow::getUserId, userId)
                 .eq(Follow::getFollowUserId, followUserId)
                 .count();
-        boolean isFollowed = count != null && count > 0;
-        return isFollowed;
+        return count != null && count > 0;
         
     }
 
@@ -97,7 +96,7 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
         // 3.解析id集合
         List<Long> ids = intersect.stream().map(Long::valueOf).collect(Collectors.toList());
         // 4.查询用户
-        List<UserSummaryDTO> users = userService.listByIds(ids)
+        return userService.listByIds(ids)
                 .stream()
                 .map(user -> {
                     UserSummaryDTO dto = new UserSummaryDTO();
@@ -106,17 +105,16 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
                     dto.setIcon(user.getIcon());
                     return dto;
                 }).collect(Collectors.toList());
-        return users;
     }
 
     private void checkAndLoadCache(Long userId, String key) {
         // 如果 Key 不存在，则从数据库加载
-        if (Boolean.FALSE.equals(stringRedisTemplate.hasKey(key))) {
+        if (!stringRedisTemplate.hasKey(key)) {
             List<Follow> follows = query().eq("user_id", userId).list();
             if (follows != null && !follows.isEmpty()) {
                 List<String> ids = follows.stream()
                         .map(f -> f.getFollowUserId().toString())
-                        .collect(Collectors.toList());
+                        .toList();
                 stringRedisTemplate.opsForSet().add(key, ids.toArray(new String[0]));
                 stringRedisTemplate.expire(key, Duration.ofMinutes(30));
             }

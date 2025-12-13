@@ -1,10 +1,12 @@
 package com.sakura.hmdp.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.hmdp.common.UserContext;
 import com.sakura.hmdp.constant.CacheConstants;
 import com.sakura.hmdp.dto.LoginUserDTO;
+import com.sakura.hmdp.dto.ScrollResult;
 import com.sakura.hmdp.dto.UserSummaryDTO;
 import com.sakura.hmdp.entity.Blog;
 import com.sakura.hmdp.entity.User;
@@ -23,6 +25,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -33,6 +36,7 @@ import org.springframework.util.StringUtils;
 @RequiredArgsConstructor
 public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements BlogService {
 
+    private static final String FEED_KEY = "feed:";
     private final UserService userService;
     private final StringRedisTemplate stringRedisTemplate;
     private final FollowServiceImpl followService;
@@ -171,9 +175,9 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
         }
         //推送给粉丝
         //先获取用户的所有粉丝
-        List<UserSummaryDTO> followers = followService.getCommonFollows(loginUser.getId());
-        for (UserSummaryDTO follower : followers) {
-            String feedKey = CacheConstants.FEED_KEY_PREFIX + follower.getId();
+        List<UserSummaryDTO> follows = followService.getCommonFollows(loginUser.getId());
+        for (UserSummaryDTO follow : follows) {
+            String feedKey = CacheConstants.FEED_KEY_PREFIX + follow.getId();
             stringRedisTemplate.opsForZSet().add(feedKey, blog.getId().toString(), System.currentTimeMillis());
         }
         log.info("Blog {} created by user {}", blog.getId(), loginUser.getId());
@@ -181,17 +185,46 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
     }
 
     @Override
-    public Object queryBlogOfFollow(Long max, Integer offset) {
-        LoginUserDTO loginUser = requireLoginUser();
-        String feedKey = CacheConstants.FEED_KEY_PREFIX + loginUser.getId();
-        Set<String> blogIdSet = stringRedisTemplate.opsForZSet()
-                .reverseRangeByScore(feedKey, 0, max, offset, CacheConstants.DEFAULT_PAGE_SIZE);
-        if (CollectionUtils.isEmpty(blogIdSet)) {
-            return Collections.emptyList();
+    public ScrollResult queryBlogOfFollow(Long max, Integer offset) {
+        // 1.获取当前用户
+        Long userId = UserContext.get().getId();
+        // 2.查询收件箱 ZREVRANGEBYSCORE key Max Min LIMIT offset count
+        String key = FEED_KEY + userId;
+        Set<ZSetOperations.TypedTuple<String>> typedTuples = stringRedisTemplate.opsForZSet()
+                .reverseRangeByScoreWithScores(key, 0, max, offset, 2);
+        // 3.非空判断
+        if (typedTuples == null || typedTuples.isEmpty()) {
+
         }
-        List<Long> blogIds = blogIdSet.stream().map(Long::valueOf).collect(Collectors.toList());
-        List<Blog> blogs = this.listByIds(blogIds);
-        return blogs;
+        // 4.解析数据：blogId、minTime（时间戳）、offset
+        List<Long> ids = new ArrayList<>(typedTuples.size());
+        long minTime = 0; // 2
+        int os = 1; // 2
+        for (ZSetOperations.TypedTuple<String> tuple : typedTuples) { // 5 4 4 2 2
+            // 4.1.获取id
+            ids.add(Long.valueOf(tuple.getValue()));
+            // 4.2.获取分数(时间戳）
+            long time = tuple.getScore().longValue();
+            if(time == minTime){
+                os++;
+            }else{
+                minTime = time;
+                os = 1;
+            }
+        }
+        os = minTime == max ? os : os + offset;
+        // 5.根据id查询blog
+        String idStr = StrUtil.join(",", ids);
+        List<Blog> blogs = query().in("id", ids).last("ORDER BY FIELD(id," + idStr + ")").list();
+
+        enrichBlogs(blogs);
+
+        // 6.封装并返回
+        ScrollResult r = new ScrollResult();
+        r.setList(blogs);
+        r.setOffset(os);
+        r.setMinTime(minTime);
+        return r;
     }
 
     private void enrichBlogs(List<Blog> blogs) {

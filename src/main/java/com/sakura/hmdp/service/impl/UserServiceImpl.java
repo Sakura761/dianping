@@ -1,7 +1,6 @@
 package com.sakura.hmdp.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.sakura.hmdp.common.Result;
 import com.sakura.hmdp.common.UserContext;
 import com.sakura.hmdp.constant.AuthConstants;
 import com.sakura.hmdp.dto.LoginUserDTO;

@@ -2,7 +2,6 @@ package com.sakura.hmdp;
 
 import com.sakura.hmdp.entity.Shop;
 import com.sakura.hmdp.service.ShopService;
-import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
