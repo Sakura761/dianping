@@ -24,4 +24,6 @@ public interface BlogService extends IService<Blog> {
     List<Blog> queryBlogsByUser(Long userId, int current);
 
     Long createBlog(Blog blog);
+
+    Object queryBlogOfFollow(Long max, Integer offset);
 }

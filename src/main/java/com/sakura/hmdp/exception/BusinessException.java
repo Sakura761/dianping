@@ -1,8 +1,11 @@
 package com.sakura.hmdp.exception;
 
+import lombok.Getter;
+
 /**
  * Base class for known business failures that should be surfaced to clients.
  */
+@Getter
 public class BusinessException extends RuntimeException {
 
     private final int statusCode;
@@ -16,7 +19,4 @@ public class BusinessException extends RuntimeException {
         this.statusCode = statusCode;
     }
 
-    public int getStatusCode() {
-        return statusCode;
-    }
 }

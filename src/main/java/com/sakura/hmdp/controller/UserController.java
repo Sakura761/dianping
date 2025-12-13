@@ -1,6 +1,10 @@
 package com.sakura.hmdp.controller;
 
 import com.sakura.hmdp.common.Result;
+import com.sakura.hmdp.dto.LoginUserDTO;
+import com.sakura.hmdp.dto.UserSummaryDTO;
+import com.sakura.hmdp.entity.UserInfo;
+import com.sakura.hmdp.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -11,8 +15,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.sakura.hmdp.service.UserService;
 
 /**
  * Placeholder endpoints for user related APIs.
@@ -28,42 +30,48 @@ public class UserController {
 
     @Operation(summary = "查询用户详情", description = "根据ID查询用户详细信息")
     @GetMapping("/info/{id}")
-    public Result<Void> getUserInfo(@Parameter(description = "用户ID") @PathVariable("id") Long id) {
+    public Result<UserInfo> getUserInfo(@Parameter(description = "用户ID") @PathVariable("id") Long id) {
         log.info("getUserInfo invoked, userId={}", id);
-        return handleServiceCall(() -> userService.getUserInfo(id), "查询用户详情失败，请稍后重试");
+        UserInfo info = userService.getUserInfo(id);
+        if (info == null) {
+            return Result.fail(404, "用户详情不存在");
+        }
+        return Result.ok(info);
     }
 
     @Operation(summary = "查询用户基本信息", description = "根据ID查询用户基本信息")
     @GetMapping("/{id}")
-    public Result<Void> getUserById(@Parameter(description = "用户ID") @PathVariable("id") Long id) {
+    public Result<UserSummaryDTO> getUserById(@Parameter(description = "用户ID") @PathVariable("id") Long id) {
         log.info("getUserById invoked, userId={}", id);
-        return handleServiceCall(() -> userService.getUserById(id), "查询用户信息失败，请稍后重试");
+        UserSummaryDTO user = userService.getUserById(id);
+        if (user == null) {
+            return Result.fail(404, "用户不存在");
+        }
+        return Result.ok(user);
     }
 
     @Operation(summary = "获取当前登录用户", description = "获取当前登录用户的信息")
     @GetMapping("/me")
-    public Result<Void> getLoginUser() {
+    public Result<LoginUserDTO> getLoginUser() {
         log.info("getLoginUser invoked");
-        return handleServiceCall(userService::getLoginUser, "获取当前用户失败，请稍后重试");
+        return Result.ok(userService.getLoginUser());
     }
 
     @Operation(summary = "退出登录", description = "退出当前用户登录")
     @PostMapping("/logout")
     public Result<Void> logout() {
         log.info("logout invoked");
-        return handleServiceCall(userService::logout, "退出登录失败，请稍后重试");
+        userService.logout();
+        return Result.ok();
     }
 
-    private Result<Void> handleServiceCall(Runnable action, String failureMessage) {
-        try {
-            action.run();
-            return Result.ok();
-        } catch (UnsupportedOperationException ex) {
-            log.warn("User service not implemented: {}", ex.getMessage());
-            return Result.fail(501, ex.getMessage());
-        } catch (Exception ex) {
-            log.error(failureMessage, ex);
-            return Result.fail(failureMessage);
-        }
+    @PostMapping("/sign")
+    public Result<Void> sign() {
+        userService.sign();
+        return Result.ok();
+    }
+    @GetMapping("/sign/count")
+    public Result<Integer> signCount(){
+        return Result.ok(userService.signCount());
     }
 }

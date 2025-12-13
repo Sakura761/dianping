@@ -84,4 +84,9 @@ public class BlogController {
         log.info("createBlog invoked");
         return Result.ok(blogService.createBlog(blog), "发布成功");
     }
+    public Result queryBlogOfFollow(@RequestParam("max") Long max,
+                                     @RequestParam(value = "offset", defaultValue = "0") Integer offset) {
+        log.info("queryBlogOfFollow invoked, max={}, offset={}", max, offset);
+        return Result.ok(blogService.queryBlogOfFollow(max, offset));
+    }
 }

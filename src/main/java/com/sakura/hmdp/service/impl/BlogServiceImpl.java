@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.hmdp.common.UserContext;
 import com.sakura.hmdp.constant.CacheConstants;
 import com.sakura.hmdp.dto.LoginUserDTO;
+import com.sakura.hmdp.dto.UserSummaryDTO;
 import com.sakura.hmdp.entity.Blog;
 import com.sakura.hmdp.entity.User;
 import com.sakura.hmdp.exception.BusinessException;
@@ -34,7 +35,7 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
 
     private final UserService userService;
     private final StringRedisTemplate stringRedisTemplate;
-
+    private final FollowServiceImpl followService;
     @Override
     public List<Blog> queryHotBlogs(int current) {
         int pageCurrent = Math.max(current, 1);
@@ -60,7 +61,7 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
         boolean liked = score != null;
         boolean success;
         if (liked) {
-            success = this.lambdaUpdate()
+            success = this.lambdaUpdate() 
                     .setSql("liked = liked - 1")
                     .eq(Blog::getId, blogId)
                     .gt(Blog::getLiked, 0)
@@ -168,8 +169,29 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
         if (!saved || blog.getId() == null) {
             throw new IllegalStateException("发布博客失败，请稍后再试");
         }
+        //推送给粉丝
+        //先获取用户的所有粉丝
+        List<UserSummaryDTO> followers = followService.getCommonFollows(loginUser.getId());
+        for (UserSummaryDTO follower : followers) {
+            String feedKey = CacheConstants.FEED_KEY_PREFIX + follower.getId();
+            stringRedisTemplate.opsForZSet().add(feedKey, blog.getId().toString(), System.currentTimeMillis());
+        }
         log.info("Blog {} created by user {}", blog.getId(), loginUser.getId());
         return blog.getId();
+    }
+
+    @Override
+    public Object queryBlogOfFollow(Long max, Integer offset) {
+        LoginUserDTO loginUser = requireLoginUser();
+        String feedKey = CacheConstants.FEED_KEY_PREFIX + loginUser.getId();
+        Set<String> blogIdSet = stringRedisTemplate.opsForZSet()
+                .reverseRangeByScore(feedKey, 0, max, offset, CacheConstants.DEFAULT_PAGE_SIZE);
+        if (CollectionUtils.isEmpty(blogIdSet)) {
+            return Collections.emptyList();
+        }
+        List<Long> blogIds = blogIdSet.stream().map(Long::valueOf).collect(Collectors.toList());
+        List<Blog> blogs = this.listByIds(blogIds);
+        return blogs;
     }
 
     private void enrichBlogs(List<Blog> blogs) {

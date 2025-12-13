@@ -9,7 +9,7 @@ public interface ShopService extends IService<Shop> {
 
     Shop queryShopById(Long id);
 
-    List<Shop> queryShopByType(Long typeId, int current, int size);
+    List<Shop> queryShopByType(Integer typeId, Integer current, Double x, Double y);
 
     List<Shop> queryShopByName(String name, int current, int size);
 

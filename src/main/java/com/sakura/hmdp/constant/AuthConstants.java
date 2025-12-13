@@ -15,6 +15,7 @@ public final class AuthConstants {
 
     public static final String LOGIN_CODE_KEY_PREFIX = "login:code:";
     public static final String LOGIN_TOKEN_KEY_PREFIX = "login:token:";
+    public static final String LOGIN_USER_TOKEN_KEY_PREFIX = "login:user:token:";
 
     public static final Duration LOGIN_CODE_TTL = Duration.ofMinutes(5);
 

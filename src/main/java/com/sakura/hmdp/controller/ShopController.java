@@ -41,19 +41,21 @@ public class ShopController {
 
     @Operation(summary = "按类型查询商户", description = "分页查询指定类型的商户列表")
     @GetMapping("/of/type")
-    public Result<List<Shop>> queryShopByType(@Parameter(description = "商户类型ID") @RequestParam("typeId") Long typeId,
-                                              @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer current,
-                                              @Parameter(description = "每页数量") @RequestParam(defaultValue = "10") Integer size) {
-        log.info("queryShopByType invoked, typeId={}, current={}, size={}", typeId, current, size);
-        return Result.ok(shopService.queryShopByType(typeId, current, size));
+    public Result<List<Shop>> queryShopByType(
+            @RequestParam("typeId") Integer typeId,
+            @RequestParam(value = "current", defaultValue = "1") Integer current,
+            @RequestParam(value = "x", required = false) Double x,
+            @RequestParam(value = "y", required = false) Double y) {
+        return Result.ok(shopService.queryShopByType(typeId, current, x, y));
     }
 
     @Operation(summary = "按名称查询商户", description = "分页模糊查询商户列表")
     @GetMapping("/of/name")
     public Result<List<Shop>> queryShopByName(@Parameter(description = "商户名称关键字") @RequestParam("name") String name,
-                                              @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer current,
-                                              @Parameter(description = "每页数量") @RequestParam(defaultValue = "10") Integer size) {
+            @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer current,
+            @Parameter(description = "每页数量") @RequestParam(defaultValue = "10") Integer size) {
         log.info("queryShopByName invoked, name={}, current={}, size={}", name, current, size);
         return Result.ok(shopService.queryShopByName(name, current, size));
     }
+
 }

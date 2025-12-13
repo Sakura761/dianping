@@ -25,4 +25,5 @@ public final class CacheConstants {
     public static final String BLOG_LIKED_KEY_PREFIX = "blog:liked:";
     // Common cache defaults
     public static final int DEFAULT_PAGE_SIZE = 10;
+    public static final String FEED_KEY_PREFIX = "feed:";
 }

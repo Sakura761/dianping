@@ -5,6 +5,8 @@ import com.sakura.hmdp.config.AuthProperties;
 import com.sakura.hmdp.constant.AuthConstants;
 import com.sakura.hmdp.dto.LoginUserDTO;
 import com.sakura.hmdp.entity.User;
+import com.sakura.hmdp.entity.UserInfo;
+import com.sakura.hmdp.mapper.UserInfoMapper;
 import com.sakura.hmdp.mapper.UserMapper;
 import com.sakura.hmdp.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +42,7 @@ public class AuthServiceImpl implements AuthService {
     private final JavaMailSender mailSender;
     private final StringRedisTemplate stringRedisTemplate;
     private final UserMapper userMapper;
+    private final UserInfoMapper userInfoMapper;
     private final AuthProperties authProperties;
     private final PasswordEncoder passwordEncoder;
 
@@ -111,6 +114,20 @@ public class AuthServiceImpl implements AuthService {
         user.setPassword(passwordEncoder.encode(password));
         user.setPhone(generateVirtualPhone());
         userMapper.insert(user);
+
+        // 初始化 UserInfo
+        UserInfo userInfo = new UserInfo();
+        userInfo.setUserId(user.getId());
+        userInfo.setCity("");
+        userInfo.setIntroduce("");
+        userInfo.setFans(0);
+        userInfo.setFollowee(0);
+        userInfo.setGender(0);
+        userInfo.setBirthday(null);
+        userInfo.setCredits(0);
+        userInfo.setLevel(0);
+        userInfoMapper.insert(userInfo);
+
         String token = cacheUserSession(user);
         return buildLoginUserDTO(user, token);
     }
@@ -155,6 +172,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private String cacheUserSession(User user) {
+        removeExistingToken(user.getId());
         String token = UUID.randomUUID().toString().replace("-", "");
         String redisKey = LOGIN_TOKEN_KEY_PREFIX + token;
         Map<String, String> cache = new HashMap<>();
@@ -163,7 +181,12 @@ public class AuthServiceImpl implements AuthService {
         cache.put("icon", safeString(user.getIcon()));
         cache.put("email", safeString(user.getEmail()));
         stringRedisTemplate.opsForHash().putAll(redisKey, cache);
-        stringRedisTemplate.expire(redisKey, Duration.ofMinutes(authProperties.getTokenTtlMinutes()));
+        Duration ttl = Duration.ofMinutes(authProperties.getTokenTtlMinutes());
+        stringRedisTemplate.expire(redisKey, ttl);
+        stringRedisTemplate.opsForValue().set(
+                AuthConstants.LOGIN_USER_TOKEN_KEY_PREFIX + user.getId(),
+                token,
+                ttl);
         return token;
     }
 
@@ -177,6 +200,20 @@ public class AuthServiceImpl implements AuthService {
         newUser.setNickName("用户" + buildCode());
         newUser.setPhone(generateVirtualPhone());
         userMapper.insert(newUser);
+
+        // 初始化 UserInfo
+        UserInfo userInfo = new UserInfo();
+        userInfo.setUserId(newUser.getId());
+        userInfo.setCity("");
+        userInfo.setIntroduce("");
+        userInfo.setFans(0);
+        userInfo.setFollowee(0);
+        userInfo.setGender(0);
+        userInfo.setBirthday(null);
+        userInfo.setCredits(0);
+        userInfo.setLevel(0);
+        userInfoMapper.insert(userInfo);
+
         return newUser;
     }
 
@@ -204,5 +241,18 @@ public class AuthServiceImpl implements AuthService {
 
     private String safeString(String value) {
         return value == null ? "" : value;
+    }
+
+    private void removeExistingToken(Long userId) {
+        if (userId == null) {
+            return;
+        }
+        String userTokenKey = AuthConstants.LOGIN_USER_TOKEN_KEY_PREFIX + userId;
+        String existingToken = stringRedisTemplate.opsForValue().get(userTokenKey);
+        if (!StringUtils.hasText(existingToken)) {
+            return;
+        }
+        stringRedisTemplate.delete(userTokenKey);
+        stringRedisTemplate.delete(LOGIN_TOKEN_KEY_PREFIX + existingToken);
     }
 }
