@@ -2,6 +2,7 @@ package com.sakura.hmdp.controller;
 
 import com.sakura.hmdp.common.Result;
 import com.sakura.hmdp.dto.LoginUserDTO;
+import com.sakura.hmdp.dto.ScrollResult;
 import com.sakura.hmdp.entity.Blog;
 import com.sakura.hmdp.service.BlogService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -84,8 +85,8 @@ public class BlogController {
         log.info("createBlog invoked");
         return Result.ok(blogService.createBlog(blog), "发布成功");
     }
-    public Result queryBlogOfFollow(@RequestParam("max") Long max,
-                                     @RequestParam(value = "offset", defaultValue = "0") Integer offset) {
+    public Result<ScrollResult> queryBlogOfFollow(@RequestParam("max") Long max,
+                                                  @RequestParam(value = "offset", defaultValue = "0") Integer offset) {
         log.info("queryBlogOfFollow invoked, max={}, offset={}", max, offset);
         return Result.ok(blogService.queryBlogOfFollow(max, offset));
     }

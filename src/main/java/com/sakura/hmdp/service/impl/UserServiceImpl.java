@@ -24,12 +24,14 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 
+import com.sakura.hmdp.constant.CacheConstants;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
 
-    private static final String USER_SIGN_KEY = "sign:";
+    private static final String USER_SIGN_KEY = CacheConstants.USER_SIGN_KEY_PREFIX;
     private final UserInfoMapper userInfoMapper;
     private final StringRedisTemplate stringRedisTemplate;
 

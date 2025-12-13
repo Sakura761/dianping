@@ -2,6 +2,7 @@ package com.sakura.hmdp.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.sakura.hmdp.dto.LoginUserDTO;
+import com.sakura.hmdp.dto.ScrollResult;
 import com.sakura.hmdp.entity.Blog;
 
 import java.util.List;
@@ -25,5 +26,5 @@ public interface BlogService extends IService<Blog> {
 
     Long createBlog(Blog blog);
 
-    Object queryBlogOfFollow(Long max, Integer offset);
+    ScrollResult queryBlogOfFollow(Long max, Integer offset);
 }

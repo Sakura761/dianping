@@ -24,7 +24,7 @@ public class CacheClient {
 
     // 互斥锁解决缓存击穿问题
     public boolean tryLock(String key) {
-        Boolean success = stringRedisTemplate.opsForValue().setIfAbsent(key, "1", 10, TimeUnit.SECONDS);
+        Boolean success = stringRedisTemplate.opsForValue().setIfAbsent(key, "1", CacheConstants.DEFAULT_LOCK_TTL_SECONDS, TimeUnit.SECONDS);
         return Boolean.TRUE.equals(success);
     }
 

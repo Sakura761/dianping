@@ -3,6 +3,7 @@ package com.sakura.hmdp.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.hmdp.common.UserContext;
+import com.sakura.hmdp.constant.CacheConstants;
 import com.sakura.hmdp.dto.UserSummaryDTO;
 import com.sakura.hmdp.entity.Follow;
 import com.sakura.hmdp.mapper.FollowMapper;
@@ -38,7 +39,7 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
             throw new IllegalArgumentException("用户ID和关注操作不能为空");
         }
         //1.判断关注还是取消关注
-        String key = "follows:" + userId;
+        String key = CacheConstants.FOLLOWS_KEY_PREFIX + userId;
         if (follow) { //关注
             Follow followEntity = new Follow();
             followEntity.setUserId(userId);
@@ -81,8 +82,8 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
         // 1.获取当前用户
         Long currentUserId = UserContext.get().getId();
         // 2.求交集
-        String key1 = "follows:" + currentUserId;
-        String key2 = "follows:" + userId;
+        String key1 = CacheConstants.FOLLOWS_KEY_PREFIX + currentUserId;
+        String key2 = CacheConstants.FOLLOWS_KEY_PREFIX + userId;
 
         // 检查并加载缓存
         checkAndLoadCache(currentUserId, key1);

@@ -30,26 +30,22 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-/**
- * Shop service with Redis caching support.
- */
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements ShopService {
 
-    private static final String SHOP_GEO_KEY = "shop:geo:";
+    private static final String SHOP_GEO_KEY = CacheConstants.SHOP_GEO_KEY_PREFIX;
     private final CacheClient cacheClient;
     private final StringRedisTemplate stringRedisTemplate;
-
-    private static final long LOCK_RETRY_DELAY_MILLIS = 50L;
 
     @Override
     public Shop queryShopById(Long id) {
         if (id == null) {
             return null;
         }
-        return cacheClient.queryWithMutex(CacheConstants.SHOP_CACHE_KEY_PREFIX, CacheConstants.SHOP_CACHE_LOCK_PREFIX, id, Shop.class, this::getById, CacheConstants.SHOP_CACHE_TTL, LOCK_RETRY_DELAY_MILLIS);
+        return cacheClient.queryWithMutex(CacheConstants.SHOP_CACHE_KEY_PREFIX, CacheConstants.SHOP_CACHE_LOCK_PREFIX, id, Shop.class, this::getById, CacheConstants.SHOP_CACHE_TTL, CacheConstants.LOCK_RETRY_DELAY_MILLIS);
     }
 
     @Override

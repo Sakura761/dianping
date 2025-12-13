@@ -5,13 +5,15 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 
+import com.sakura.hmdp.constant.CacheConstants;
+
 import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 
 public class SimpleRedisLock implements ILock {
     private String name;
     private StringRedisTemplate stringRedisTemplate;
-    private static final String KET_PREFIX="lock:";
+    private static final String KET_PREFIX= CacheConstants.LOCK_KEY_PREFIX;
     private static final String ID_PREFIX= UUID.randomUUID().toString(true)+"-";
     private static final DefaultRedisScript<Long> UNLOCK_SCRIPT;
 

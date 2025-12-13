@@ -2,6 +2,7 @@ package com.sakura.hmdp.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.sakura.hmdp.common.UserContext;
+import com.sakura.hmdp.constant.CacheConstants;
 import com.sakura.hmdp.constant.MqConstants;
 import com.sakura.hmdp.dto.VoucherOrderMessage;
 import com.sakura.hmdp.entity.VoucherOrder;
@@ -72,7 +73,7 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createVoucherOrder(Long voucherId, Long userId, Long orderId) {
-        RLock lock = redissonClient.getLock("lock:order:" + userId);
+        RLock lock = redissonClient.getLock(CacheConstants.LOCK_ORDER_KEY_PREFIX + userId);
         boolean isLock = lock.tryLock();
         if (!isLock) {
             throw new BadRequestException("不允许重复下单");

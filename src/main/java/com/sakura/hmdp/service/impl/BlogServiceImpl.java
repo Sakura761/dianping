@@ -194,7 +194,7 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
                 .reverseRangeByScoreWithScores(key, 0, max, offset, 2);
         // 3.非空判断
         if (typedTuples == null || typedTuples.isEmpty()) {
-
+            return null;
         }
         // 4.解析数据：blogId、minTime（时间戳）、offset
         List<Long> ids = new ArrayList<>(typedTuples.size());
@@ -202,9 +202,9 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
         int os = 1; // 2
         for (ZSetOperations.TypedTuple<String> tuple : typedTuples) { // 5 4 4 2 2
             // 4.1.获取id
-            ids.add(Long.valueOf(tuple.getValue()));
+            ids.add(Long.valueOf(Objects.requireNonNull(tuple.getValue())));
             // 4.2.获取分数(时间戳）
-            long time = tuple.getScore().longValue();
+            long time = Objects.requireNonNull(tuple.getScore()).longValue();
             if(time == minTime){
                 os++;
             }else{
