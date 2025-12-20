@@ -24,7 +24,7 @@ spring:
     host: ${MAIL_HOST:smtp.qq.com}
     port: ${MAIL_PORT:465}
     username: ${MAIL_USERNAME:3277903229@qq.com}
-    password: ${MAIL_PASSWORD:wdbneroaoiddcibj}
+    password: ${MAIL_PASSWORD:your_email_password}
     default-encoding: UTF-8
     properties:
       mail:

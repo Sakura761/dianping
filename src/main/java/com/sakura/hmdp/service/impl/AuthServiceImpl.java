@@ -183,10 +183,10 @@ public class AuthServiceImpl implements AuthService {
         stringRedisTemplate.opsForHash().putAll(redisKey, cache);
         Duration ttl = Duration.ofMinutes(authProperties.getTokenTtlMinutes());
         stringRedisTemplate.expire(redisKey, ttl);
-        stringRedisTemplate.opsForValue().set(
-                AuthConstants.LOGIN_USER_TOKEN_KEY_PREFIX + user.getId(),
-                token,
-                ttl);
+        // stringRedisTemplate.opsForValue().set(
+        //         AuthConstants.LOGIN_USER_TOKEN_KEY_PREFIX + user.getId(),
+        //         token,
+        //         ttl);
         return token;
     }
 
